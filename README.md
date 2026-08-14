@@ -34,7 +34,7 @@ versus baseline — is confounded whenever the curiosity arm was tuned into work
 and the baseline was not. The experiment here is designed so that confound can be
 measured rather than assumed away.
 
-## Headline result
+## Headline result, and the thing that matters more
 
 At a matched configuration, over **10 seeds per arm**, evaluated on 100 held-out
 episodes with the policy frozen:
@@ -42,29 +42,54 @@ episodes with the policy frozen:
 | Arm | Held-out return | Seeds solved | Episodes reaching the goal |
 |---|---|---|---|
 | PPO | −200.0 | 0 / 10 | 0% |
-| PPO + ICM (η = 2.0) | −110.8 | 7 / 10 | 100% |
+| PPO + ICM (η = 2.0) | −110.8 | **7 / 10** | 97% |
 
-Exact permutation test, p < 0.001. Vanilla PPO does not reach the goal *once* in
-1,000 evaluation episodes; with curiosity attached, every seed reaches it.
+Exact permutation test, p = 1.1 × 10⁻⁵. Vanilla PPO does not reach the goal
+*once* in 1,000 evaluation episodes.
 
 ![learning curves](figures/fig2_learning_curves_tuned.png)
 
 That is a large effect, and a large effect is exactly when a result most deserves
-to be attacked. So the study spends most of its compute attacking it:
+to be attacked. So most of this project's compute went into attacking it — each
+row below changes **one** thing and re-runs both arms:
 
-- **The suggested defaults fail for both arms.** At the hyperparameters this
-  project started from, neither arm ever reaches the goal, in any seed. The
-  comparison above only exists inside a configuration that had to be found.
-- **η has to be right.** Curiosity is not free improvement: across the swept
-  values, most settings leave the agent no better than the baseline.
-- **The inverse-dynamics head barely matters here** — and the reason it does not
-  is visible in the intrinsic-reward decay curve, not just in the score.
-- **Is it curiosity or the entropy bonus?** The tuned configuration raised the
-  entropy coefficient at the same time it added curiosity. A separate grid holds
-  curiosity fixed and puts entropy back to its original value.
-- **Is the baseline being sandbagged?** One implementation choice about how to
-  handle the 200-step time limit turns out to matter for what plain PPO can do,
-  so both arms are re-run with that choice inverted.
+| Change one thing | PPO | PPO + ICM | p |
+|---|---|---|---|
+| nothing (the tuned configuration) | 0/10 | **7/10** | 1.1e-05 |
+| entropy coefficient 0.05 → 0.01 | 0/6 | 1/6 | 1.000 |
+| time-limit bootstrapping off | 1/6 | 2/6 | 1.000 |
+| inverse-dynamics head off (β 0.2 → 1.0) | — | 0/3 | — |
+
+**The effect survives in exactly one of these rows.** On this task ICM is not an
+additive improvement you can drop onto an agent; it is conjunctive with the
+entropy setting it was tuned alongside, with a convention in the *baseline's*
+value-target computation, and with its own auxiliary head. Any one of those
+knocks it out.
+
+So the answer to the question this project asked — how much of the rescue is
+curiosity and how much is the tuning that came with it — is that the two are not
+separable here. Reporting the first row alone would be true and misleading.
+
+### Why each knock-out works
+
+- **Entropy.** With the entropy bonus back at its reference value, the curiosity
+  arm fails too (1/6). Curiosity gives the agent a reason to prefer novel states;
+  it does not by itself keep the action distribution wide enough to find them.
+- **Time limits.** Every unsuccessful episode ends by timeout and the observation
+  has no clock. Bootstrapping through the cut, the critic converges: value loss
+  **0.000**, every advantage identically zero, PPO provably cannot move — the
+  exact vacuum an intrinsic reward is meant to fill. Cut the target instead and
+  the critic never converges (value loss ≈ **170**) because it is fitting a
+  time-dependent return from a time-free state. Late-training intrinsic reward is
+  ~1e-4; it cannot steer against a value error of 170, so curiosity drowns.
+- **The inverse-dynamics head.** Removing it collapses the intrinsic reward
+  ~13,000× faster (final r_i 3e-7 versus 4e-3): with nothing shaping the feature
+  space, the encoder degenerates into something the forward model predicts
+  trivially, and the exploration bonus evaporates before it can be used. This one
+  surprised me — the head is usually motivated as a filter for uncontrollable
+  distractors, and MountainCar has none, so I expected it not to matter.
+- **η.** The intrinsic weight has to be roughly right; the originally suggested
+  range (0.01–1.0) does not work at all.
 
 Full numbers, tables and figures: **[`docs/RESULTS.md`](docs/RESULTS.md)** (generated,
 not transcribed). Reasoning and interpretation:
@@ -83,7 +108,7 @@ Run the tests (fast, no training):
 python -m pytest
 ```
 
-Run the end-to-end demonstration — one seed per arm, ~4 minutes on a laptop CPU:
+Run the end-to-end demonstration — one seed per arm, ~8 minutes on a laptop CPU:
 
 ```bash
 python -m experiments.demo
@@ -100,6 +125,37 @@ python -m experiments.make_report
 restarted. `make_report` regenerates every figure and table in `docs/RESULTS.md`
 from `results/`.
 
+## Demonstration
+
+Three ways to see the system working, in increasing order of cost:
+
+1. **The generated report.** [`docs/RESULTS.md`](docs/RESULTS.md) with the figures in
+   [`figures/`](figures/) — produced by `python -m experiments.make_report` from the
+   committed run artefacts in [`results/`](results/). Nothing in it is transcribed by hand.
+2. **The test suite**, `python -m pytest` — 38 tests in a few seconds, including
+   the control that the two arms are identical when curiosity is switched off.
+3. **A live run**, `python -m experiments.demo` — trains one seed of each arm at
+   the study's configuration and prints a held-out comparison. This is the actual
+   output of that command:
+
+```
+========================================================================
+arm             held-out return   reached goal   solved
+------------------------------------------------------------------------
+PPO                      -200.0            0%       no
+PPO+ICM (eta=2)          -105.5          100%      yes
+========================================================================
+solved threshold: -110   total wall clock: 12.6 min
+```
+
+   (12.6 minutes because five other training processes were running at the time;
+   expect roughly 8 on an idle laptop. One seed is not evidence — the reported
+   comparison uses ten per arm.)
+
+Every run in `results/` carries its own `summary.json` with the full config, the
+git commit and wall-clock time, so any single number in the report can be traced
+back to the run that produced it.
+
 ## What is in here
 
 ```
@@ -113,7 +169,7 @@ curiosity_ppo/
   config.py               every knob a run can turn, in one dataclass
   analysis/               aggregation, permutation tests, figures
 experiments/
-  grids.py                the five experiment groups and why each exists
+  grids.py                the six experiment groups and why each exists
   run_grid.py             parallel, resumable grid runner
   make_report.py          regenerates docs/RESULTS.md and figures/
   demo.py                 short end-to-end demonstration

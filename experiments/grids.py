@@ -1,7 +1,7 @@
 """The experiment grid.
 
 Every number reported in the README and the technical note comes from one of
-the five groups below. They are listed in the order they were run, because the
+the six groups below. They are listed in the order they were run, because the
 order is part of the argument: the reference grid establishes a *documented*
 failure rather than an assumed one, and the low-entropy grid exists only because
 the tuned grid raised a confound that had to be separated out.

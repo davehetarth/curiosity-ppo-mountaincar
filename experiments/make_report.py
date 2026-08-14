@@ -13,12 +13,13 @@ from __future__ import annotations
 import argparse
 import os
 
-import numpy as np
 import pandas as pd
 
 from curiosity_ppo.analysis.aggregate import (
-    PRIMARY_METRIC,
+    compare_across_grids,
     compare_arms,
+    diagnostics_table,
+    knockout_table,
     load_curves,
     load_summaries,
     per_seed_table,
@@ -106,6 +107,26 @@ def build_report(results_dir: str = "results", figures_dir: str = "figures", doc
         f"{runs['wall_clock_seconds'].sum() / 3600:.1f} CPU-hours."
     )
     add("")
+
+    # --- 0. headline -------------------------------------------------------
+    add("## 0. How fragile is the headline result?")
+    add("")
+    add(
+        "Each row changes exactly one thing relative to the tuned configuration and "
+        "re-runs both arms. This is the summary the rest of the report supports."
+    )
+    add("")
+    knockouts = knockout_table(runs)
+    if not knockouts.empty:
+        add(_md_table(knockouts, "{:.3f}"))
+        add("")
+        add(
+            "Curiosity's advantage is real where it appears, and it appears in exactly one "
+            "of these rows. It is not an additive improvement that can be dropped onto a "
+            "working agent; on this task it is conjunctive with the entropy setting, the "
+            "time-limit convention and its own inverse-dynamics head."
+        )
+        add("")
 
     # --- 1. reference ------------------------------------------------------
     add("## 1. The suggested defaults fail for both arms")
@@ -196,6 +217,20 @@ def build_report(results_dir: str = "results", figures_dir: str = "figures", doc
         except ValueError as exc:
             add(f"_(comparison unavailable: {exc})_")
             add("")
+        add("Each arm against itself, entropy 0.01 versus 0.05:")
+        add("")
+        for condition, label in (("ppo", "PPO"), ("ppo_icm", "PPO+ICM")):
+            try:
+                cmp_self = compare_across_grids(runs, condition, "low_entropy", "tuned")
+                add(
+                    f"- **{label}**: {cmp_self['mean_a']:.1f} vs {cmp_self['mean_b']:.1f} "
+                    f"({cmp_self['method']}, p = {cmp_self['p_value']:.3f}); "
+                    f"solved {cmp_self['a_solved']}/{cmp_self['a_n']} vs "
+                    f"{cmp_self['b_solved']}/{cmp_self['b_n']}."
+                )
+            except ValueError as exc:
+                add(f"- _{label}: unavailable ({exc})_")
+        add("")
         add("![entropy confound](../figures/fig5_entropy_confound.png)")
         add("")
         add("![low entropy curves](../figures/fig6_learning_curves_low_entropy.png)")
@@ -223,7 +258,43 @@ def build_report(results_dir: str = "results", figures_dir: str = "figures", doc
         except ValueError as exc:
             add(f"_(comparison unavailable: {exc})_")
             add("")
+        add("The comparison that matters here is each arm against *itself*:")
+        add("")
+        for condition, label in (("ppo", "PPO"), ("ppo_icm", "PPO+ICM")):
+            try:
+                cmp_self = compare_across_grids(runs, condition, "timeout", "tuned")
+                add(
+                    f"- **{label}**, bootstrapping off vs on: {cmp_self['mean_a']:.1f} vs "
+                    f"{cmp_self['mean_b']:.1f} ({cmp_self['method']}, p = {cmp_self['p_value']:.3f}); "
+                    f"solved {cmp_self['a_solved']}/{cmp_self['a_n']} vs "
+                    f"{cmp_self['b_solved']}/{cmp_self['b_n']}."
+                )
+            except ValueError as exc:
+                add(f"- _{label}: unavailable ({exc})_")
+        add("")
         add("![timeout handling](../figures/fig7_timeout_handling.png)")
+        add("")
+
+    # --- 7. diagnostics ----------------------------------------------------
+    add("## 7. Diagnostics: is the baseline broken, or correct and stuck?")
+    add("")
+    add(
+        "A baseline that scores 0/10 invites the objection that it is simply buggy. "
+        "These are optimisation diagnostics averaged over the last 50 updates of each run."
+    )
+    add("")
+    diagnostics = diagnostics_table(curves, [t for t in ("tuned", "timeout", "low_entropy") if t in set(curves["tag"])])
+    if not diagnostics.empty:
+        add(_md_table(diagnostics, "{:.3f}"))
+        add("")
+        add(
+            "Read the `value_loss` column against `mean_ep_return`. Where the baseline never "
+            "reaches the goal *and* its value loss has gone to zero, the critic has fit the "
+            "constant `-200` return exactly: every advantage is zero and the policy gradient "
+            "has no direction to move in. That is not a broken optimiser, it is a correct "
+            "optimiser on a signal that contains nothing -- which is precisely the condition "
+            "an intrinsic reward is supposed to relieve."
+        )
         add("")
 
     # --- provenance --------------------------------------------------------

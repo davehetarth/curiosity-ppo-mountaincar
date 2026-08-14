@@ -1,13 +1,13 @@
-"""Short end-to-end demonstration (~4 minutes on a laptop CPU).
+"""End-to-end demonstration (~8 minutes on an unloaded laptop CPU).
 
-Runs one seed of each arm at a reduced budget, evaluates both on held-out
-episodes, and prints a comparison. This is not the experiment -- the reported
+Runs one seed of each arm at the study's configuration, evaluates both on
+held-out episodes, and prints a comparison. This is not the experiment -- the reported
 results come from `run_grid.py` over 90 runs and 10 seeds per arm -- it exists so
 that a reader can confirm the pipeline works end to end before committing an
 hour of CPU to the full grid.
 
     python -m experiments.demo
-    python -m experiments.demo --updates 400 --seed 3
+    python -m experiments.demo --updates 300 --seed 3   # faster, may not solve
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ TUNED = dict(num_envs=8, n_steps=256, c2=0.05)
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--updates", type=int, default=300, help="PPO updates per arm (full study uses 600)")
+    parser.add_argument("--updates", type=int, default=600, help="PPO updates per arm; 600 matches the study")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--eta", type=float, default=2.0)
     parser.add_argument("--results-dir", default="results/scratch")

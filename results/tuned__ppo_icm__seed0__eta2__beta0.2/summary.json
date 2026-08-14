@@ -1,0 +1,56 @@
+{
+  "config": {
+    "condition": "ppo_icm",
+    "seed": 0,
+    "tag": "tuned",
+    "num_envs": 8,
+    "n_steps": 256,
+    "n_updates": 600,
+    "lr": 0.0003,
+    "gamma": 0.99,
+    "lam": 0.95,
+    "clip_eps": 0.2,
+    "c1": 0.5,
+    "c2": 0.05,
+    "k_epochs": 10,
+    "batch_size": 64,
+    "max_grad_norm": 0.5,
+    "bootstrap_on_timeout": true,
+    "eta": 2.0,
+    "beta": 0.2,
+    "icm_lr": 0.001,
+    "eval_episodes": 100,
+    "log_every": 25,
+    "total_env_steps": 1228800,
+    "run_id": "tuned__ppo_icm__seed0__eta2__beta0.2"
+  },
+  "git_commit": "unknown",
+  "wall_clock_seconds": 394.3,
+  "train": {
+    "final_10_update_mean_return": -107.78720821661997,
+    "best_update_mean_return": -102.22727272727273,
+    "first_update_at_solved_threshold": 557,
+    "final_mean_intrinsic_reward": 0.0040185702964663506,
+    "initial_mean_intrinsic_reward": 0.8691091537475586
+  },
+  "eval_sampled": {
+    "n_episodes": 100,
+    "mean_return": -105.5,
+    "std_return": 13.593748563218314,
+    "median_return": -108.0,
+    "best_return": -83.0,
+    "worst_return": -167.0,
+    "success_rate": 1.0,
+    "solved": true
+  },
+  "eval_greedy": {
+    "n_episodes": 100,
+    "mean_return": -103.76,
+    "std_return": 10.192271581938934,
+    "median_return": -109.0,
+    "best_return": -83.0,
+    "worst_return": -112.0,
+    "success_rate": 1.0,
+    "solved": true
+  }
+}
