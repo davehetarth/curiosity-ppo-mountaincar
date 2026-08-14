@@ -88,8 +88,10 @@ separable here. Reporting the first row alone would be true and misleading.
   trivially, and the exploration bonus evaporates before it can be used. This one
   surprised me — the head is usually motivated as a filter for uncontrollable
   distractors, and MountainCar has none, so I expected it not to matter.
-- **η.** The intrinsic weight has to be roughly right; the originally suggested
-  range (0.01–1.0) does not work at all.
+- **η.** The intrinsic weight has a hard floor rather than a smooth optimum:
+  η = 0.01 and η = 0.1 solve 0 of 7 seeds between them, η = 1.0 and η = 2.0 both
+  work, and η = 5.0 is already degrading. Two thirds of the originally suggested
+  range sits below the floor.
 
 Full numbers, tables and figures: **[`docs/RESULTS.md`](docs/RESULTS.md)** (generated,
 not transcribed). Reasoning and interpretation:
