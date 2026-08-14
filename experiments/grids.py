@@ -20,15 +20,22 @@ from __future__ import annotations
 
 from curiosity_ppo.config import RunConfig
 
-#: Head-to-head comparisons use 10 seeds, because a solve-rate difference
-#: between two arms is exactly the kind of claim 5 seeds cannot support.
-#: Sweeps get fewer: they are for locating a regime, not for establishing a
-#: difference, and the compute is better spent on the comparisons and their
-#: controls. Where a sweep row is thin, the interval reported for it is wide,
-#: which is the honest way to show that (see docs/TECHNICAL_NOTE.md).
+# Seed counts are a compute-budget decision, made explicitly rather than by
+# default, and they differ by what each grid has to establish.
+#
+#: The headline comparison, where a solve-rate difference has to be defensible.
 COMPARISON_SEEDS = list(range(10))
-ABLATION_SEEDS = list(range(5))
+#: The two control grids. Six seeds still supports an exact permutation test
+#: (924 relabellings, so p can reach 0.002) and still distinguishes "never
+#: solves" from "sometimes solves", which is all these grids are asked to do.
+CONTROL_SEEDS = list(range(6))
+#: Ablations and sweeps locate a regime rather than establish a difference, so
+#: they get the fewest. Thin rows produce wide intervals, which is the honest
+#: way to show that they are thin.
+ABLATION_SEEDS = list(range(3))
 SWEEP_SEEDS = list(range(3))
+#: The reference grid is cheap (150 updates, one environment), so it keeps five.
+REFERENCE_SEEDS = list(range(5))
 
 #: Settings our course reference material proposed as a starting point.
 REFERENCE = dict(num_envs=1, n_steps=1024, n_updates=150, c2=0.01)
@@ -43,11 +50,11 @@ LOW_ENTROPY = dict(num_envs=8, n_steps=256, n_updates=600, c2=0.01)
 
 def reference_grid() -> list[RunConfig]:
     """Baseline and curiosity at the originally suggested hyperparameters."""
-    runs = [RunConfig(condition="ppo", seed=s, tag="reference", **REFERENCE) for s in SWEEP_SEEDS]
+    runs = [RunConfig(condition="ppo", seed=s, tag="reference", **REFERENCE) for s in REFERENCE_SEEDS]
     for eta in (0.01, 0.1, 1.0):
         runs += [
             RunConfig(condition="ppo_icm", seed=s, tag="reference", eta=eta, **REFERENCE)
-            for s in SWEEP_SEEDS
+            for s in REFERENCE_SEEDS
         ]
     return runs
 
@@ -70,7 +77,7 @@ def eta_sweep_grid() -> list[RunConfig]:
     """
     return [
         RunConfig(condition="ppo_icm", seed=s, tag="eta_sweep", eta=eta, **TUNED)
-        for eta in (0.01, 0.1, 0.5, 1.0, 5.0)
+        for eta in (0.01, 0.1, 1.0, 5.0)
         for s in SWEEP_SEEDS
     ]
 
@@ -92,10 +99,10 @@ def low_entropy_grid() -> list[RunConfig]:
     removing the entropy increase should hurt the baseline much more than it
     hurts the curiosity arm. This grid is what makes that testable.
     """
-    runs = [RunConfig(condition="ppo", seed=s, tag="low_entropy", **LOW_ENTROPY) for s in COMPARISON_SEEDS]
+    runs = [RunConfig(condition="ppo", seed=s, tag="low_entropy", **LOW_ENTROPY) for s in CONTROL_SEEDS]
     runs += [
         RunConfig(condition="ppo_icm", seed=s, tag="low_entropy", eta=2.0, **LOW_ENTROPY)
-        for s in COMPARISON_SEEDS
+        for s in CONTROL_SEEDS
     ]
     return runs
 
@@ -121,13 +128,13 @@ def timeout_grid() -> list[RunConfig]:
     """
     runs = [
         RunConfig(condition="ppo", seed=s, tag="timeout", bootstrap_on_timeout=False, **TUNED)
-        for s in COMPARISON_SEEDS
+        for s in CONTROL_SEEDS
     ]
     runs += [
         RunConfig(
             condition="ppo_icm", seed=s, tag="timeout", eta=2.0, bootstrap_on_timeout=False, **TUNED
         )
-        for s in COMPARISON_SEEDS
+        for s in CONTROL_SEEDS
     ]
     return runs
 

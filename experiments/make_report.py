@@ -50,9 +50,10 @@ def _arm_table(summary: pd.DataFrame, tag: str) -> pd.DataFrame:
         "ci_high": "CI high",
         "worst_seed_return": "worst seed",
         "seeds_solved": "solved",
-        "mean_success_rate": "episodes reaching goal",
+        "mean_success_rate": "goal-reaching episodes (%)",
     }
-    table = summary[summary["tag"] == tag][list(cols)].rename(columns=cols)
+    table = summary[summary["tag"] == tag][list(cols)].rename(columns=cols).copy()
+    table["goal-reaching episodes (%)"] = table["goal-reaching episodes (%)"] * 100
     return table.reset_index(drop=True)
 
 
@@ -230,6 +231,13 @@ def build_report(results_dir: str = "results", figures_dir: str = "figures", doc
     add("")
     commits = sorted(runs["git_commit"].unique())
     add(f"- Runs produced at commit(s): {', '.join(commits)}")
+    if "unknown" in commits:
+        add(
+            "  - `unknown` marks runs executed before this repository's first commit. "
+            "The training code (`envs/`, `agents/`, `curiosity/`, `evaluate.py`, `train.py`) "
+            "was unchanged between those runs and the first commit; only the grid definitions "
+            "and the analysis and reporting layer changed afterwards."
+        )
     add(f"- Full per-run table: [`results/tables/all_runs.csv`](../results/tables/all_runs.csv)")
     add(f"- Per-arm aggregates: [`results/tables/arm_summary.csv`](../results/tables/arm_summary.csv)")
     add("")

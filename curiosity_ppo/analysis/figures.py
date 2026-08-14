@@ -111,7 +111,9 @@ def fig_learning_curves(curves: pd.DataFrame, tag: str, title: str, path: str) -
     ax.set_ylabel("mean episode return")
     ax.set_title(title)
     style.annotate_threshold(ax, SOLVED_THRESHOLD)
-    ax.legend(loc="lower right")
+    # Upper left: the curves occupy the lower left early and the right-hand edge
+    # late, and the right edge is where the direct labels sit.
+    ax.legend(loc="upper left", bbox_to_anchor=(0.02, 0.96))
     fig.savefig(path)
     plt.close(fig)
 

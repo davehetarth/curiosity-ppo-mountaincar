@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "curiosity-ppo-mountaincar"
+version = "1.0.0"
+description = "A controlled study of curiosity-driven exploration (ICM) with PPO on MountainCar-v0"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Hetarth Dave", email = "dave.het@northeastern.edu" }]
+dependencies = [
+    "torch>=2.2",
+    "gymnasium>=1.0",
+    "numpy>=1.26",
+    "pandas>=2.0",
+    "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+include = ["curiosity_ppo*", "experiments*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
