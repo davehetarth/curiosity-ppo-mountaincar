@@ -1,0 +1,12 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+.ipynb_checkpoints/
+
+# Per-run artefacts are committed on purpose (they are the evidence for the
+# report), but scratch output from ad-hoc runs is not.
+results/scratch/
+/tmp/

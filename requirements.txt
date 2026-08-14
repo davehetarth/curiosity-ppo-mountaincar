@@ -1,0 +1,7 @@
+# Tested on Python 3.14 / macOS (CPU only). No GPU is used or needed.
+torch>=2.2
+gymnasium>=1.0
+numpy>=1.26
+pandas>=2.0
+matplotlib>=3.8
+pytest>=8.0
